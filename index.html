@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal de peças Orla</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Direção: portal de produção em duas colunas. Formulário e regras à esquerda, palco de preview à direita.
+     Marca fictícia Orla: azul-tinta, laranja-sinal, céu como apoio. */
+  --ink: #10213F;
+  --paper: #EEF1F6;
+  --signal: #FF5A1F;
+  --sky: #9DB8FF;
+  --mist: #24365A;
+  --white: #FFFFFF;
+  --stage: #DDE3EE;
+  --line: rgba(16, 33, 63, .14);
+  --muted: #4A5B7C;
+  --ok: #1B7F52;
+  --warn: #9A5B00;
+  --display: "Bricolage Grotesque", "Arial Black", Arial, sans-serif;
+  --body: "Hanken Grotesk", Arial, Helvetica, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 400 15px/1.45 var(--body); }
+button, input, textarea, select { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+.top { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--ink); color: var(--paper); }
+.wm { font: 800 28px/1 var(--display); letter-spacing: -.02em; }
+.wm i { display: inline-block; width: .24em; height: .24em; border-radius: 50%; background: var(--signal); margin-left: .06em; }
+.top .sub { color: var(--sky); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-size: 12px; }
+.badge { margin-left: auto; border: 1px solid var(--mist); color: var(--sky); border-radius: 99px; padding: 4px 12px; font-size: 12px; font-weight: 600; }
+
+.tabs { display: flex; gap: 4px; padding: 10px 24px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { appearance: none; border: 0; background: none; padding: 12px 16px; font-weight: 600; font-size: 15px; color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--signal); }
+
+.grid { display: grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); }
+.panel { padding: 24px; border-right: 1px solid var(--line); background: var(--white); }
+.panel h2 { font: 700 22px/1.15 var(--display); letter-spacing: -.01em; margin: 0 0 4px; }
+.panel .lead { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+.stage { background: var(--stage); padding: 24px; display: flex; flex-direction: column; gap: 16px; align-items: center; min-width: 0; }
+@media (max-width: 820px) {
+  .grid { grid-template-columns: 1fr; }
+  .panel { border-right: 0; border-bottom: 1px solid var(--line); }
+  .top, .tabs { padding-left: 16px; padding-right: 16px; }
+}
+
+.f { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.f .lab { font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+.f .cnt { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.f .cnt.over { color: var(--warn); }
+.f input[type="text"], .f input[type="date"], .f input[type="time"], .f input[type="url"], .f textarea, .f select {
+  width: 100%; font-weight: 500; font-size: 15px; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
+}
+.f textarea { resize: vertical; min-height: 104px; line-height: 1.4; }
+.hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grp { font: 700 12px var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 22px 0 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.grp:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+
+.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { flex: 1; padding: 9px 6px; border: 0; background: var(--paper); font-weight: 600; font-size: 13px; color: var(--muted); cursor: pointer; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+.filebtn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.filebtn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.filebtn label.pick { cursor: pointer; border: 1px dashed var(--ink); border-radius: 6px; padding: 9px 14px; font-weight: 600; font-size: 13px; }
+.filebtn input:focus-visible + label.pick { outline: 2px solid var(--signal); outline-offset: 2px; }
+.linkbtn { appearance: none; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; padding: 4px; }
+
+.btn { appearance: none; border: 0; border-radius: 6px; padding: 12px 18px; font-weight: 700; font-size: 15px; cursor: pointer; background: var(--signal); color: var(--ink); }
+.btn:hover { filter: brightness(.95); }
+.btn.sec { background: transparent; border: 1px solid var(--ink); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+.rules { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; }
+.rules h3 { font: 700 12px var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+.rules ul { margin: 0; padding: 0; }
+.rules li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; margin-bottom: 9px; list-style: none; }
+.dot { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 700 11px/1 var(--body); color: #fff; background: var(--ok); margin-top: 1px; }
+.dot.warn { background: var(--warn); }
+
+.cvs { max-width: 100%; max-height: 72vh; width: auto; height: auto; box-shadow: 0 18px 40px rgba(16, 33, 63, .22); background: #fff; }
+
+.mailwrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.mailtools { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.mailtools .seg { min-width: 220px; }
+.mailframe { background: #fff; box-shadow: 0 18px 40px rgba(16, 33, 63, .18); width: 100%; max-width: 640px; transition: max-width .2s; }
+.mailframe.mobile { max-width: 375px; }
+.mailbar { padding: 10px 16px; font-size: 12.5px; color: var(--muted); border-bottom: 1px solid var(--line); background: #F8F9FC; }
+.mailbar b { color: var(--ink); }
+.mailbody { background: #fff; }
+.mailbody .lorem { padding: 28px 32px 36px; font-family: Arial, sans-serif; font-size: 15px; line-height: 24px; color: #3A4C70; }
+.mailbody .lorem .bar { height: 10px; background: #E4E9F2; border-radius: 4px; margin-bottom: 12px; }
+.code { width: 100%; max-width: 640px; min-height: 420px; font: 12.5px/1.55 ui-monospace, Menlo, Consolas, monospace; background: #0B1730; color: #DCE6FF; border: 0; border-radius: 6px; padding: 16px; resize: vertical; }
+
+.deck { width: 100%; max-width: 960px; }
+.slideview { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; box-shadow: 0 18px 40px rgba(16, 33, 63, .22); background: #fff; }
+.inner { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; }
+.it { position: absolute; font-family: Arial, Helvetica, sans-serif; line-height: 1.08; }
+.it.ring { border-radius: 50%; }
+.strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 2px solid transparent; padding: 0; background: #fff; cursor: pointer; }
+.thumb[aria-current="true"] { border-color: var(--signal); }
+.cap { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 11px 18px; border-radius: 6px; font-weight: 600; font-size: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; }
+.toast.on { opacity: 1; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wm">orla<i></i></div>
+  <span class="sub">Portal de peças</span>
+  <span class="badge">Protótipo</span>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Tipo de peça">
+  <button class="tab" role="tab" id="tab-std" aria-selected="true" data-m="std">Save the date</button>
+  <button class="tab" role="tab" id="tab-mail" aria-selected="false" data-m="mail">Header de email</button>
+  <button class="tab" role="tab" id="tab-deck" aria-selected="false" data-m="deck">Apresentação</button>
+</nav>
+
+<main class="grid">
+  <section class="panel" aria-label="Conteúdo da peça">
+    <h2 id="mtitle"></h2>
+    <p class="lead" id="mlead"></p>
+    <div id="form"></div>
+    <div class="rules">
+      <h3>Regras da marca</h3>
+      <ul id="rules"></ul>
+    </div>
+  </section>
+
+  <section class="stage" aria-label="Preview">
+    <div id="v-std" hidden>
+      <canvas id="cvs" class="cvs" width="1080" height="1350" role="img" aria-label="Preview do save the date"></canvas>
+      <div class="actions" style="margin-top:16px"><button class="btn" id="dl-std">Baixar PNG</button></div>
+    </div>
+
+    <div id="v-mail" class="mailwrap" hidden>
+      <div class="mailtools">
+        <div class="seg" id="mseg-w" role="group" aria-label="Largura do preview">
+          <button data-w="desk" aria-pressed="true">Computador</button>
+          <button data-w="mob" aria-pressed="false">Celular</button>
+        </div>
+        <div class="seg" id="mseg-v" role="group" aria-label="Visualização">
+          <button data-v="prev" aria-pressed="true">Preview</button>
+          <button data-v="code" aria-pressed="false">Código HTML</button>
+        </div>
+      </div>
+      <div class="mailframe" id="mailframe">
+        <div class="mailbar"><b>De:</b> Orla &lt;boletim@orla.exemplo&gt;<br><b>Assunto:</b> <span id="mailsubj"></span></div>
+        <div class="mailbody">
+          <div id="mailhtml"></div>
+          <div class="lorem" aria-hidden="true"><div class="bar" style="width:92%"></div><div class="bar" style="width:100%"></div><div class="bar" style="width:84%"></div><div class="bar" style="width:60%"></div></div>
+        </div>
+      </div>
+      <textarea id="mailcode" class="code" readonly hidden aria-label="Código HTML do header"></textarea>
+      <div class="actions"><button class="btn" id="cp-mail">Copiar HTML</button><button class="btn sec" id="dl-mail">Baixar .html</button></div>
+    </div>
+
+    <div id="v-deck" class="deck" hidden>
+      <div class="slideview" id="bigslide"><div class="inner" id="biginner"></div></div>
+      <div class="strip" id="strip"></div>
+      <p class="cap" id="deckcap"></p>
+      <div class="actions" style="margin-top:12px"><button class="btn" id="dl-deck">Baixar .pptx</button></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="pptxgen.bundle.js"></script>
+<script>
+/* Orla · motor do deck. Uma única especificação alimenta o preview em HTML e o arquivo .pptx. */
+var BRAND = { ink: '10213F', paper: 'EEF1F6', signal: 'FF5A1F', sky: '9DB8FF', mist: '24365A' };
+var DECK_FONT = 'Arial';
+
+function dClean(v) { return String(v || '').replace(/\s+/g, ' ').trim(); }
+function tier(len, tiers) {
+  for (var i = 0; i < tiers.length; i++) if (len <= tiers[i][0]) return tiers[i][1];
+  return tiers[tiers.length - 1][1];
+}
+
+function deckSpecs(s) {
+  var B = BRAND;
+  var title = dClean(s.title) || 'Título da apresentação';
+  var subtitle = dClean(s.subtitle);
+  var meta = [dClean(s.presenter), dClean(s.dateLong)].filter(Boolean).join('  ·  ');
+  var section = dClean(s.section) || 'Título da seção';
+  var textTitle = dClean(s.textTitle) || 'Título do slide';
+  var bullets = String(s.bullets || '').split('\n').map(dClean).filter(Boolean).slice(0, 4);
+  var big = dClean(s.big) || '00';
+  var label = dClean(s.label).toUpperCase();
+  var note = dClean(s.note);
+  var close = dClean(s.close) || 'Obrigado.';
+  var contact = dClean(s.contact);
+
+  function rings(cx, cy, radii, fillR) {
+    var out = radii.map(function (r) { return { k: 'ring', cx: cx, cy: cy, r: r, fill: B.ink, line: B.mist }; });
+    out.push({ k: 'ring', cx: cx, cy: cy, r: fillR, fill: B.signal });
+    return out;
+  }
+  function wm(color, x, y, size) { return { k: 'wm', x: x, y: y, size: size, color: color }; }
+  function ph(name, x, y, w, h, text, size, color, o) {
+    return Object.assign({ k: 'ph', name: name, type: 'body', x: x, y: y, w: w, h: h, text: text, size: size, color: color }, o || {});
+  }
+
+  var s1 = { master: 'ORLA_CAPA', bg: B.ink, items: [].concat(
+    rings(1180, 700, [440, 320, 200], 110),
+    [wm(B.paper, 80, 44, 34),
+     { k: 'rect', x: 80, y: 526, w: 60, h: 6, fill: B.signal },
+     ph('title', 80, 150, 700, 360, title, tier(title.length, [[28, 88], [48, 76], [72, 64], [999, 54]]), B.paper, { type: 'title', bold: true, valign: 'bottom' }),
+     ph('subtitle', 80, 552, 700, 70, subtitle, 24, B.sky),
+     ph('meta', 80, 640, 700, 30, meta, 18, B.paper, { ls: 1 })]) };
+
+  var s2 = { master: 'ORLA_DIVISOR', bg: B.signal, items: [
+    wm(B.ink, 80, 44, 34),
+    { k: 'text', x: 900, y: 56, w: 300, h: 30, text: 'SEÇÃO', size: 16, color: B.ink, bold: true, ls: 3, align: 'right' },
+    ph('num', 80, 100, 700, 280, '01', 260, B.ink, { bold: true }),
+    ph('title', 80, 410, 1000, 240, section, tier(section.length, [[24, 84], [40, 72], [999, 60]]), B.ink, { type: 'title', bold: true })] };
+
+  var s3items = [
+    wm(B.ink, 80, 40, 26),
+    { k: 'rect', x: 80, y: 104, w: 60, h: 6, fill: B.signal },
+    ph('title', 80, 124, 1120, 130, textTitle, tier(textTitle.length, [[40, 48], [999, 40]]), B.ink, { type: 'title', bold: true })];
+  for (var i = 0; i < 4; i++) {
+    var t = bullets[i] || '';
+    s3items.push(ph('b' + (i + 1), 116, 290 + i * 96, 1084, 96, t, 28, B.ink, { valign: 'middle' }));
+    if (t) s3items.push({ k: 'rect', lvl: 'slide', x: 80, y: 290 + i * 96 + 41, w: 14, h: 14, fill: B.signal });
+  }
+  var s3 = { master: 'ORLA_TEXTO', bg: B.paper, items: s3items };
+
+  var s4 = { master: 'ORLA_DADO', bg: B.ink, items: [].concat(
+    rings(1240, 60, [360, 260, 160], 70),
+    [wm(B.paper, 80, 44, 34),
+     ph('num', 80, 150, 900, 330, big, tier(big.length, [[4, 300], [7, 240], [999, 180]]), B.paper, { bold: true, valign: 'bottom' }),
+     ph('label', 80, 508, 900, 44, label, 22, B.sky, { bold: true, ls: 3 }),
+     ph('note', 80, 568, 780, 90, note, 24, B.paper)]) };
+
+  var s5 = { master: 'ORLA_FECHAMENTO', bg: B.paper, items: [
+    { k: 'rect', x: 0, y: 0, w: 360, h: 720, fill: B.signal },
+    wm(B.ink, 48, 44, 34),
+    ph('message', 440, 150, 760, 330, close, tier(close.length, [[30, 84], [50, 70], [999, 56]]), B.ink, { type: 'title', bold: true, valign: 'bottom' }),
+    { k: 'rect', x: 440, y: 506, w: 60, h: 6, fill: B.signal },
+    ph('contact', 440, 532, 760, 50, contact, 28, B.ink, { bold: true })] };
+
+  return [s1, s2, s3, s4, s5];
+}
+
+/* ---------- arquivo .pptx ---------- */
+function buildPptx(P, s) {
+  var specs = deckSpecs(s);
+  var I = function (v) { return v / 96; };
+  var pptx = new P();
+  pptx.layout = 'LAYOUT_WIDE';
+  pptx.title = dClean(s.title) || 'Apresentação Orla';
+  pptx.company = 'Orla';
+  pptx.author = dClean(s.presenter) || 'Orla';
+
+  function textOpts(it) {
+    return {
+      x: I(it.x), y: I(it.y), w: I(it.w), h: I(it.h), fontFace: DECK_FONT, fontSize: it.size * 0.75,
+      bold: !!it.bold, color: it.color, align: it.align || 'left', valign: it.valign || 'top',
+      margin: 0, charSpacing: (it.ls || 0) * 0.75
+    };
+  }
+
+  specs.forEach(function (sp) {
+    var objs = [];
+    sp.items.forEach(function (it) {
+      if (it.lvl === 'slide' || it.k === 'ring') return;
+      if (it.k === 'rect') {
+        objs.push({ rect: { x: I(it.x), y: I(it.y), w: I(it.w), h: I(it.h), fill: { color: it.fill } } });
+      } else if (it.k === 'wm') {
+        var wo = { y: I(it.y), h: I(it.size * 1.5), fontFace: DECK_FONT, fontSize: it.size * 0.75, bold: true, margin: 0, valign: 'middle', wrap: false };
+        objs.push({ text: { text: 'orla', options: Object.assign({ x: I(it.x), w: I(it.size * 2), color: it.color }, wo) } });
+        objs.push({ text: { text: '.', options: Object.assign({ x: I(it.x + it.size * 1.83), w: I(it.size * 0.6), color: BRAND.signal }, wo) } });
+      } else if (it.k === 'text') {
+        objs.push({ text: { text: it.text, options: textOpts(it) } });
+      } else if (it.k === 'ph') {
+        objs.push({ placeholder: { options: Object.assign({ name: it.name, type: it.type || 'body' }, textOpts(it)), text: '' } });
+      }
+    });
+    pptx.defineSlideMaster({ title: sp.master, background: { color: sp.bg }, objects: objs });
+  });
+
+  specs.forEach(function (sp) {
+    var slide = pptx.addSlide({ masterName: sp.master });
+    sp.items.forEach(function (it) {
+      if (it.k === 'ring') {
+        slide.addShape(pptx.ShapeType.ellipse, { x: I(it.cx - it.r), y: I(it.cy - it.r), w: I(it.r * 2), h: I(it.r * 2), fill: { color: it.fill }, line: { color: it.line || it.fill, width: 1.5 } });
+      } else if (it.k === 'rect' && it.lvl === 'slide') {
+        slide.addShape(pptx.ShapeType.rect, { x: I(it.x), y: I(it.y), w: I(it.w), h: I(it.h), fill: { color: it.fill }, line: { color: it.fill, width: 0.5 } });
+      }
+    });
+    sp.items.forEach(function (it) {
+      if (it.k === 'ph' && it.text) {
+        slide.addText(it.text, { placeholder: it.name, fontSize: it.size * 0.75, color: it.color, bold: !!it.bold, charSpacing: (it.ls || 0) * 0.75 });
+      }
+    });
+  });
+  return pptx;
+}
+
+
+
+</script>
+<script>
+(function () {
+'use strict';
+
+/* ================= tokens da marca ================= */
+var C = { ink: '#10213F', paper: '#EEF1F6', signal: '#FF5A1F', sky: '#9DB8FF', mist: '#24365A' };
+var FD = '"Bricolage Grotesque","Arial Black",Arial,sans-serif';
+var FB = '"Hanken Grotesk",Arial,sans-serif';
+var MESES = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+var MESES_L = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+var DIAS = ['DOMINGO','SEGUNDA-FEIRA','TERÇA-FEIRA','QUARTA-FEIRA','QUINTA-FEIRA','SEXTA-FEIRA','SÁBADO'];
+
+function $(id) { return document.getElementById(id); }
+function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+function dparts(v) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+  if (!m) return null;
+  var d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return { day: String(+m[3]).padStart(2, '0'), mon: MESES[+m[2] - 1], dow: DIAS[d.getDay()], year: m[1],
+           long: (+m[3]) + ' de ' + MESES_L[+m[2] - 1] + ' de ' + m[1] };
+}
+function fmtTime(t) {
+  var m = /^(\d{2}):(\d{2})$/.exec(t || '');
+  if (!m) return '--';
+  return (+m[1]) + 'h' + (m[2] === '00' ? '' : m[2]);
+}
+
+/* ================= toast + download ================= */
+var toastT;
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 3200); }
+function saveFile(filename, data) {
+  try {
+    var blob = data instanceof Blob ? data : new Blob([data], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('Arquivo pronto: ' + filename);
+  } catch (e) { toast('Não foi possível salvar o arquivo.'); }
+  return Promise.resolve();
+}
+
+/* ================= formulários gerados por configuração ================= */
+var S = {
+  std: { format: 'feed', layout: 'tipo', title: 'Encontro anual de parceiros 2027', date: '2027-03-18', time: '19:00', place: 'Casa Orla, São Paulo', img: null, imgName: '' },
+  mail: { eyebrow: 'Boletim Orla · nº 48', title: 'O que mudou na costa em 2026', sub: 'Cinco resultados do ano e o que vem pela frente nos programas de restauração.', cta: 'Ler o boletim', link: 'https://orla.exemplo/boletim/48', theme: 'escuro', subject: 'Boletim Orla nº 48: o que mudou na costa em 2026' },
+  deck: { title: 'Relatório anual de impacto 2026', subtitle: 'Programas, parceiros e resultados do ano', presenter: 'Marina Alves', date: '2027-02-10',
+          section: 'Resultados por programa', textTitle: 'Quatro frentes de trabalho em 2026',
+          bullets: 'Restauração de manguezais em 12 municípios\nMonitoramento da qualidade da água com 40 escolas\nFormação de 300 pescadores em manejo sustentável\nParcerias com 9 universidades e 3 órgãos públicos',
+          big: '87%', label: 'das áreas monitoradas com melhora', note: 'Comparação entre as medições de 2025 e 2026, em 214 pontos de coleta.',
+          close: 'Obrigado.', contact: 'contato@orla.exemplo' }
+};
+
+var FIELDS = {
+  std: [
+    { g: 'Formato' },
+    { id: 'format', type: 'seg', label: 'Tamanho da peça', opts: [['feed', 'Feed 4:5'], ['story', 'Story 9:16'], ['banner', 'Banner']] },
+    { id: 'layout', type: 'seg', label: 'Layout aprovado', opts: [['tipo', 'Tipográfico'], ['bloco', 'Bloco'], ['foto', 'Foto']] },
+    { g: 'Conteúdo' },
+    { id: 'title', type: 'text', label: 'Título do evento', max: 60 },
+    { id: 'date', type: 'date', label: 'Data' },
+    { id: 'time', type: 'time', label: 'Horário' },
+    { id: 'place', type: 'text', label: 'Local', max: 50 },
+    { id: 'img', type: 'file', label: 'Imagem (usada no layout Foto)' }
+  ],
+  mail: [
+    { g: 'Conteúdo' },
+    { id: 'eyebrow', type: 'text', label: 'Linha de apoio (canto direito)', max: 36 },
+    { id: 'title', type: 'text', label: 'Título', max: 60 },
+    { id: 'sub', type: 'textarea', label: 'Subtítulo', max: 140, rows: 3 },
+    { id: 'cta', type: 'text', label: 'Texto do botão', max: 24 },
+    { id: 'link', type: 'url', label: 'Link do botão', hint: 'Precisa começar com https://' },
+    { id: 'subject', type: 'text', label: 'Assunto do email (só para o preview)', max: 80 },
+    { g: 'Aparência' },
+    { id: 'theme', type: 'seg', label: 'Versão', opts: [['escuro', 'Fundo escuro'], ['claro', 'Fundo claro']] }
+  ],
+  deck: [
+    { g: 'Slide 1 · Capa' },
+    { id: 'title', type: 'text', label: 'Título', max: 80 },
+    { id: 'subtitle', type: 'text', label: 'Subtítulo', max: 80 },
+    { id: 'presenter', type: 'text', label: 'Apresentador', max: 40 },
+    { id: 'date', type: 'date', label: 'Data' },
+    { g: 'Slide 2 · Divisor' },
+    { id: 'section', type: 'text', label: 'Título da seção', max: 60 },
+    { g: 'Slide 3 · Texto' },
+    { id: 'textTitle', type: 'text', label: 'Título', max: 64 },
+    { id: 'bullets', type: 'textarea', label: 'Tópicos (um por linha, até 4)', max: 300, rows: 5, maxLine: 70 },
+    { g: 'Slide 4 · Dado' },
+    { id: 'big', type: 'text', label: 'Número de destaque', max: 9 },
+    { id: 'label', type: 'text', label: 'Legenda', max: 50 },
+    { id: 'note', type: 'textarea', label: 'Nota de apoio', max: 120, rows: 2 },
+    { g: 'Slide 5 · Fechamento' },
+    { id: 'close', type: 'text', label: 'Mensagem final', max: 60 },
+    { id: 'contact', type: 'text', label: 'Contato', max: 50 }
+  ]
+};
+var HEAD = {
+  std: ['Save the date', 'Preencha os campos. Cores, fontes, logotipo e grade já estão aplicados.'],
+  mail: ['Header de email', 'Gera o HTML do cabeçalho, pronto para colar na ferramenta de email.'],
+  deck: ['Apresentação', 'Gera um .pptx de 5 slides montado sobre layouts mestres, editável no PowerPoint.']
+};
+
+var cur = 'std';
+var imgEl = null;
+
+function buildForm(m) {
+  var box = $('form'); box.innerHTML = '';
+  FIELDS[m].forEach(function (f) {
+    if (f.g) { var g = document.createElement('div'); g.className = 'grp'; g.textContent = f.g; box.appendChild(g); return; }
+    var wrap = document.createElement('div'); wrap.className = 'f';
+    var id = 'f-' + m + '-' + f.id;
+    var lab = document.createElement('div'); lab.className = 'lab';
+    var l = document.createElement(f.type === 'seg' || f.type === 'file' ? 'span' : 'label');
+    if (l.tagName === 'LABEL') l.htmlFor = id;
+    l.textContent = f.label; lab.appendChild(l);
+    var cnt = null;
+    if (f.max) { cnt = document.createElement('span'); cnt.className = 'cnt'; lab.appendChild(cnt); }
+    wrap.appendChild(lab);
+    var val = S[m][f.id];
+    var upd = function () { if (cnt) { var n = String(S[m][f.id] || '').length; cnt.textContent = n + '/' + f.max; cnt.className = 'cnt' + (n >= f.max ? ' over' : ''); } };
+    if (f.type === 'seg') {
+      var seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', f.label);
+      f.opts.forEach(function (o) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = o[1]; b.dataset.v = o[0];
+        b.setAttribute('aria-pressed', String(val === o[0]));
+        b.addEventListener('click', function () { S[m][f.id] = o[0]; Array.prototype.forEach.call(seg.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); });
+        seg.appendChild(b);
+      });
+      wrap.appendChild(seg);
+    } else if (f.type === 'file') {
+      var fb = document.createElement('div'); fb.className = 'filebtn';
+      var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.id = id;
+      var pick = document.createElement('label'); pick.className = 'pick'; pick.htmlFor = id; pick.textContent = 'Escolher imagem';
+      var nm = document.createElement('span'); nm.className = 'hint'; nm.textContent = S.std.imgName || 'Nenhuma imagem';
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'linkbtn'; rm.textContent = 'Remover'; rm.hidden = !S.std.img;
+      inp.addEventListener('change', function () {
+        var file = inp.files && inp.files[0]; if (!file) return;
+        var url = URL.createObjectURL(file); var im = new Image();
+        im.onload = function () { imgEl = im; S.std.img = true; S.std.imgName = file.name; nm.textContent = file.name; rm.hidden = false; render(); };
+        im.src = url;
+      });
+      rm.addEventListener('click', function () { imgEl = null; S.std.img = null; S.std.imgName = ''; nm.textContent = 'Nenhuma imagem'; rm.hidden = true; inp.value = ''; render(); });
+      fb.appendChild(inp); fb.appendChild(pick); fb.appendChild(nm); fb.appendChild(rm); wrap.appendChild(fb);
+    } else {
+      var el = document.createElement(f.type === 'textarea' ? 'textarea' : 'input');
+      if (f.type !== 'textarea') el.type = f.type;
+      el.id = id; el.value = val || '';
+      if (f.max) el.maxLength = f.max;
+      if (f.rows) el.rows = f.rows;
+      el.addEventListener('input', function () { S[m][f.id] = el.value; upd(); render(); });
+      wrap.appendChild(el);
+      upd();
+    }
+    if (f.hint) { var h = document.createElement('p'); h.className = 'hint'; h.textContent = f.hint; wrap.appendChild(h); }
+    box.appendChild(wrap);
+  });
+}
+
+function setRules(list) {
+  var ul = $('rules'); ul.innerHTML = '';
+  list.forEach(function (r) {
+    var li = document.createElement('li');
+    var d = document.createElement('span'); d.className = 'dot' + (r[0] ? '' : ' warn'); d.textContent = r[0] ? '✓' : '!'; d.setAttribute('aria-hidden', 'true');
+    var t = document.createElement('span'); t.textContent = (r[0] ? '' : 'Atenção: ') + r[1];
+    li.appendChild(d); li.appendChild(t); ul.appendChild(li);
+  });
+}
+
+/* ================= SAVE THE DATE (canvas) ================= */
+function txt(ctx, t, x, y, o) {
+  ctx.font = o.font; ctx.fillStyle = o.color; ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'alphabetic';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = (o.ls || 0) + 'px';
+  ctx.fillText(t, x, y);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+}
+function wrapText(ctx, text, maxW) {
+  var words = text.split(/\s+/).filter(Boolean), lines = [], cur = '';
+  words.forEach(function (w) {
+    var t = cur ? cur + ' ' + w : w;
+    if (!cur || ctx.measureText(t).width <= maxW) cur = t; else { lines.push(cur); cur = w; }
+  });
+  if (cur) lines.push(cur);
+  return lines;
+}
+function fit(ctx, text, fontFn, maxW, maxLines, max, min) {
+  var step = Math.max(2, Math.round((max - min) / 14));
+  for (var sz = max; sz >= min; sz -= step) {
+    ctx.font = fontFn(sz);
+    var l = wrapText(ctx, text, maxW);
+    if (l.length <= maxLines && l.every(function (x) { return ctx.measureText(x).width <= maxW; })) return { size: sz, lines: l, ok: true };
+  }
+  ctx.font = fontFn(min);
+  var ls = wrapText(ctx, text, maxW), over = ls.length > maxLines;
+  ls = ls.slice(0, maxLines);
+  var last = ls.length - 1;
+  if (over || ctx.measureText(ls[last] || '').width > maxW) {
+    var t = ls[last] || '';
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    ls[last] = t + '…';
+  }
+  return { size: min, lines: ls, ok: false };
+}
+function arcs(ctx, cx, cy, radii, color, lw) { ctx.strokeStyle = color; ctx.lineWidth = lw; radii.forEach(function (r) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); }); }
+function disc(ctx, cx, cy, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); }
+function wordmark(ctx, x, y, size, color) {
+  var font = '800 ' + size + 'px ' + FD; ctx.font = font;
+  var w = ctx.measureText('orla').width;
+  txt(ctx, 'orla', x, y, { font: font, color: color });
+  disc(ctx, x + w + size * .14, y - size * .1, size * .11, C.signal);
+}
+function drawCover(ctx, im, x, y, w, h) {
+  var sc = Math.max(w / im.width, h / im.height), dw = im.width * sc, dh = im.height * sc;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); ctx.restore();
+}
+function placeholderArt(ctx, x, y, w, h) {
+  var g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#2B4A86'); g.addColorStop(1, '#10213F');
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  arcs(ctx, x + w * .85, y + h * .75, [1, 2, 3, 4, 5].map(function (i) { return i * Math.min(w, h) * .2; }), 'rgba(157,184,255,.35)', Math.max(2, w / 500));
+  disc(ctx, x + w * .85, y + h * .75, Math.min(w, h) * .09, C.signal);
+  ctx.restore();
+}
+function footerBlock(ctx, x, y, w, s, col, rep, sc) {
+  var c1 = w * .3;
+  txt(ctx, 'HORÁRIO', x, y + 20 * sc, { font: '700 ' + 20 * sc + 'px ' + FB, color: col.label, ls: 3 * sc });
+  txt(ctx, fmtTime(s.time), x, y + 70 * sc, { font: '700 ' + 44 * sc + 'px ' + FD, color: col.value });
+  txt(ctx, 'LOCAL', x + c1, y + 20 * sc, { font: '700 ' + 20 * sc + 'px ' + FB, color: col.label, ls: 3 * sc });
+  var f = fit(ctx, s.place || '—', function (z) { return '700 ' + z + 'px ' + FD; }, w - c1, 2, 40 * sc, 26 * sc);
+  rep.place = f;
+  f.lines.forEach(function (l, i) { txt(ctx, l, x + c1, y + 70 * sc + i * f.size * 1.1, { font: '700 ' + f.size + 'px ' + FD, color: col.value }); });
+}
+function dateBlockDims(ctx, D, size) { ctx.font = '800 ' + size + 'px ' + FD; return { w: ctx.measureText(D.day).width, h: size * .72 }; }
+function drawDate(ctx, D, x, topY, size, colDay, colMon, colSub) {
+  var d = dateBlockDims(ctx, D, size);
+  txt(ctx, D.day, x, topY + d.h, { font: '800 ' + size + 'px ' + FD, color: colDay });
+  var mx = x + d.w + size * .09, ms = size * .3;
+  txt(ctx, D.mon, mx, topY + ms * .72, { font: '800 ' + ms + 'px ' + FD, color: colMon });
+  txt(ctx, D.dow, mx, topY + ms * .72 + size * .12, { font: '700 ' + size * .075 + 'px ' + FB, color: colSub, ls: size * .008 });
+  txt(ctx, D.year, mx, topY + ms * .72 + size * .12 + size * .105, { font: '600 ' + size * .075 + 'px ' + FB, color: colSub, ls: size * .008 });
+  return d;
+}
+function titleFont(z) { return '800 ' + z + 'px ' + FD; }
+function drawTitle(ctx, f, x, firstTop, color, lh) {
+  f.lines.forEach(function (l, i) { txt(ctx, l, x, firstTop + f.size * .78 + i * f.size * lh, { font: titleFont(f.size), color: color }); });
+}
+
+var LAYOUTS = {
+  tipo: {
+    port: function (ctx, W, H, s, D, rep) {
+      var sc = W / 1080, m = W * .08;
+      ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H);
+      arcs(ctx, W, H, [300, 460, 620, 780].map(function (r) { return r * sc; }), C.mist, 2 * sc);
+      wordmark(ctx, m, m + 40 * sc, 56 * sc, C.paper);
+      txt(ctx, 'SAVE THE DATE', W - m, m + 36 * sc, { font: '700 ' + 24 * sc + 'px ' + FB, color: C.sky, align: 'right', ls: 4 * sc });
+      var fh = 124 * sc, ft = H - m - fh;
+      ctx.fillStyle = C.mist; ctx.fillRect(m, ft - 30 * sc, W - 2 * m, 2 * sc);
+      footerBlock(ctx, m, ft, W - 2 * m, s, { label: C.sky, value: C.paper }, rep, sc);
+      var ds = 400 * sc, dh = ds * .72;
+      var tf = fit(ctx, s.title || ' ', titleFont, W - 2 * m, 3, 84 * sc, 52 * sc); rep.title = tf;
+      var th = tf.lines.length * tf.size * 1.06, gap = 56 * sc, grp = dh + gap + th;
+      var top = m + 40 * sc + 70 * sc, bot = ft - 30 * sc - 40 * sc;
+      var y0 = top + Math.max(0, (bot - top - grp) / 2);
+      drawDate(ctx, D, m - 12 * sc, y0, ds, C.paper, C.signal, C.sky);
+      drawTitle(ctx, tf, m, y0 + dh + gap, C.paper, 1.06);
+    },
+    land: function (ctx, W, H, s, D, rep) { landscape(ctx, W, H, s, D, rep, { split: W * .46, leftBg: C.ink, rightBg: C.ink, arcs: true, wm: C.paper, day: C.paper, mon: C.signal, sub: C.sky, tit: C.paper, lab: C.sky, val: C.paper, line: C.mist }); }
+  },
+  bloco: {
+    port: function (ctx, W, H, s, D, rep) {
+      var sc = W / 1080, m = W * .08;
+      ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
+      disc(ctx, W * .86, H * .1, W * .34, C.signal);
+      wordmark(ctx, m, m + 40 * sc, 56 * sc, C.ink);
+      ctx.fillStyle = C.ink; ctx.fillRect(m, m + 98 * sc, 44 * sc, 5 * sc);
+      txt(ctx, 'SAVE THE DATE', m + 60 * sc, m + 108 * sc, { font: '700 ' + 24 * sc + 'px ' + FB, color: C.ink, ls: 4 * sc });
+      var fh = 124 * sc, ft = H - m - fh;
+      ctx.fillStyle = C.ink; ctx.fillRect(m, ft - 30 * sc, W - 2 * m, 2 * sc);
+      footerBlock(ctx, m, ft, W - 2 * m, s, { label: C.mist, value: C.ink }, rep, sc);
+      var ds = 340 * sc, dh = ds * .72, pad = 56 * sc, bh = dh + pad * 2;
+      var tf = fit(ctx, s.title || ' ', titleFont, W - 2 * m, 3, 80 * sc, 50 * sc); rep.title = tf;
+      var th = tf.lines.length * tf.size * 1.06, gap = 48 * sc, grp = bh + gap + th;
+      var top = m + 150 * sc, bot = ft - 30 * sc - 40 * sc;
+      var y0 = top + Math.max(0, (bot - top - grp) / 2);
+      ctx.fillStyle = C.ink; ctx.fillRect(m, y0, W - 2 * m, bh);
+      drawDate(ctx, D, m + pad, y0 + pad, ds, C.paper, C.signal, C.sky);
+      drawTitle(ctx, tf, m, y0 + bh + gap, C.ink, 1.06);
+    },
+    land: function (ctx, W, H, s, D, rep) { landscape(ctx, W, H, s, D, rep, { split: W * .44, leftBg: C.ink, rightBg: C.paper, disc: true, wm: C.paper, wmRight: false, day: C.paper, mon: C.signal, sub: C.sky, tit: C.ink, lab: C.mist, val: C.ink, line: C.ink }); }
+  },
+  foto: {
+    port: function (ctx, W, H, s, D, rep) {
+      var sc = W / 1080, m = W * .08, ih = H * .46;
+      ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H);
+      if (imgEl) drawCover(ctx, imgEl, 0, 0, W, ih); else placeholderArt(ctx, 0, 0, W, ih);
+      var g = ctx.createLinearGradient(0, 0, 0, 220 * sc); g.addColorStop(0, 'rgba(16,33,63,.7)'); g.addColorStop(1, 'rgba(16,33,63,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, 220 * sc);
+      wordmark(ctx, m, m + 40 * sc, 56 * sc, C.paper);
+      var cs = 270 * sc, cy = ih - 110 * sc;
+      ctx.fillStyle = C.signal; ctx.fillRect(m, cy, cs, cs);
+      ctx.font = '800 ' + 170 * sc + 'px ' + FD; var dw = ctx.measureText(D.day).width;
+      txt(ctx, D.day, m + cs / 2, cy + 160 * sc, { font: '800 ' + 170 * sc + 'px ' + FD, color: C.ink, align: 'center' });
+      txt(ctx, D.mon, m + cs / 2, cy + 230 * sc, { font: '800 ' + 56 * sc + 'px ' + FD, color: C.ink, align: 'center', ls: 4 * sc });
+      var rx = m + cs + 40 * sc;
+      txt(ctx, 'SAVE THE DATE', rx, cy + 70 * sc, { font: '700 ' + 24 * sc + 'px ' + FB, color: C.sky, ls: 4 * sc });
+      txt(ctx, D.dow, rx, cy + 128 * sc, { font: '700 ' + 36 * sc + 'px ' + FD, color: C.paper });
+      txt(ctx, D.year, rx, cy + 176 * sc, { font: '600 ' + 30 * sc + 'px ' + FB, color: C.sky, ls: 3 * sc });
+      var fh = 124 * sc, ft = H - m - fh;
+      ctx.fillStyle = C.mist; ctx.fillRect(m, ft - 30 * sc, W - 2 * m, 2 * sc);
+      footerBlock(ctx, m, ft, W - 2 * m, s, { label: C.sky, value: C.paper }, rep, sc);
+      var tf = fit(ctx, s.title || ' ', titleFont, W - 2 * m, 3, 74 * sc, 46 * sc); rep.title = tf;
+      var th = tf.lines.length * tf.size * 1.06, top = cy + cs + 30 * sc, bot = ft - 30 * sc - 30 * sc;
+      drawTitle(ctx, tf, m, top + Math.max(0, (bot - top - th) / 2), C.paper, 1.06);
+    },
+    land: function (ctx, W, H, s, D, rep) { landscape(ctx, W, H, s, D, rep, { split: W * .46, photo: true, rightBg: C.ink, wm: C.paper, tit: C.paper, lab: C.sky, val: C.paper, line: C.mist, sub: C.sky }); }
+  }
+};
+
+function landscape(ctx, W, H, s, D, rep, v) {
+  var m = 56, sp = v.split;
+  ctx.fillStyle = v.rightBg; ctx.fillRect(0, 0, W, H);
+  if (v.photo) {
+    if (imgEl) drawCover(ctx, imgEl, 0, 0, sp, H); else placeholderArt(ctx, 0, 0, sp, H);
+  } else {
+    ctx.fillStyle = v.leftBg; ctx.fillRect(0, 0, sp, H);
+    if (v.arcs) arcs(ctx, 0, H, [220, 340, 460], C.mist, 2);
+  }
+  if (v.disc) { ctx.save(); ctx.beginPath(); ctx.rect(sp, 0, W - sp, H); ctx.clip(); disc(ctx, W, 0, 170, C.signal); ctx.restore(); }
+  if (v.photo) {
+    var g = ctx.createLinearGradient(0, 0, 0, 140); g.addColorStop(0, 'rgba(16,33,63,.7)'); g.addColorStop(1, 'rgba(16,33,63,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, sp, 140);
+  }
+  wordmark(ctx, m, m + 30, 42, v.wm);
+  if (v.photo) {
+    var cs = 170, cx = m, cy = H - m - cs;
+    ctx.fillStyle = C.signal; ctx.fillRect(cx, cy, cs, cs);
+    txt(ctx, D.day, cx + cs / 2, cy + 108, { font: '800 108px ' + FD, color: C.ink, align: 'center' });
+    txt(ctx, D.mon, cx + cs / 2, cy + 152, { font: '800 36px ' + FD, color: C.ink, align: 'center', ls: 3 });
+  } else {
+    var ds = 250, dh = ds * .72;
+    drawDate(ctx, D, m - 8, H - m - dh - 40, ds, v.day, v.mon, v.sub);
+  }
+  var x0 = sp + m, w = W - x0 - m;
+  txt(ctx, 'SAVE THE DATE', x0, m + 24, { font: '700 20px ' + FB, color: v.lab, ls: 4 });
+  if (v.photo) txt(ctx, D.dow + '  ·  ' + D.year, x0, m + 54, { font: '600 18px ' + FB, color: v.sub, ls: 2 });
+  var tf = fit(ctx, s.title || ' ', titleFont, w, 4, 56, 30); rep.title = tf;
+  var fh = 124, ft = H - m - fh;
+  var top = m + 76, bot = ft - 30, th = tf.lines.length * tf.size * 1.06;
+  drawTitle(ctx, tf, x0, top + Math.max(0, (bot - top - th) / 2), v.tit, 1.06);
+  ctx.fillStyle = v.line; ctx.fillRect(x0, ft - 20, w, 2);
+  footerBlock(ctx, x0, ft, w, s, { label: v.lab, value: v.val }, rep, 1);
+}
+
+var DIM = { feed: [1080, 1350], story: [1080, 1920], banner: [1200, 628] };
+function renderSTD() {
+  var s = S.std, cv = $('cvs'), d = DIM[s.format];
+  cv.width = d[0]; cv.height = d[1];
+  var ctx = cv.getContext('2d'), rep = {};
+  var D = dparts(s.date) || { day: '--', mon: '---', dow: '', year: '', long: '' };
+  LAYOUTS[s.layout][d[0] > d[1] ? 'land' : 'port'](ctx, d[0], d[1], s, D, rep);
+  var timeOk = /^\d{2}:\d{2}$/.test(s.time || '');
+  setRules([
+    [!!dparts(s.date), 'Data válida. O dia da semana é calculado sozinho.'],
+    [timeOk, 'Horário preenchido no formato correto.'],
+    [rep.title ? rep.title.ok : true, rep.title && !rep.title.ok ? 'O título não cabe no limite do layout e foi cortado. Encurte o texto.' : 'O título cabe no layout. O tamanho da fonte se ajusta dentro do limite aprovado.'],
+    [rep.place ? rep.place.ok : true, rep.place && !rep.place.ok ? 'O local não cabe em duas linhas e foi cortado.' : 'O local cabe em duas linhas.'],
+    [s.layout !== 'foto' || !!imgEl, s.layout === 'foto' ? (imgEl ? 'Imagem recortada automaticamente para a moldura, sem distorção.' : 'Sem imagem. A peça usa o padrão gráfico da marca.') : 'Logotipo, paleta e tipografia travados pelo layout.'],
+    [true, 'Combinações de cor aprovadas, com contraste mínimo de 4,5:1 nos textos.']
+  ]);
+}
+
+/* ================= HEADER DE EMAIL ================= */
+function mailHTML(s) {
+  var dk = s.theme === 'escuro';
+  var bg = dk ? '#10213F' : '#EEF1F6', fg = dk ? '#EEF1F6' : '#10213F', sub = dk ? '#9DB8FF' : '#3A4C70', line = dk ? '#24365A' : '#C9D2E3';
+  var link = /^https:\/\//i.test(s.link || '') ? s.link : '#';
+  var ff = 'font-family:Arial,Helvetica,sans-serif;';
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="' + bg + '" style="background-color:' + bg + ';">\n' +
+    ' <tr><td align="center">\n' +
+    '  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">\n' +
+    '   <tr>\n' +
+    '    <td style="padding:28px 32px 0 32px;' + ff + 'font-size:28px;line-height:28px;font-weight:800;letter-spacing:-0.5px;color:' + fg + ';">orla<span style="color:#FF5A1F;">.</span></td>\n' +
+    '    <td align="right" style="padding:28px 32px 0 0;' + ff + 'font-size:11px;line-height:16px;letter-spacing:1.5px;text-transform:uppercase;color:' + sub + ';">' + esc(s.eyebrow) + '</td>\n' +
+    '   </tr>\n' +
+    '   <tr><td colspan="2" style="padding:44px 32px 0 32px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="48" height="5" bgcolor="#FF5A1F" style="font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr>\n' +
+    '   <tr><td colspan="2" style="padding:20px 32px 0 32px;' + ff + 'font-size:36px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:' + fg + ';">' + esc(s.title) + '</td></tr>\n' +
+    '   <tr><td colspan="2" style="padding:14px 32px 0 32px;' + ff + 'font-size:17px;line-height:25px;color:' + sub + ';">' + esc(s.sub) + '</td></tr>\n' +
+    '   <tr><td colspan="2" style="padding:28px 32px 44px 32px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#FF5A1F" style="border-radius:4px;"><a href="' + esc(link) + '" target="_blank" style="display:inline-block;padding:14px 26px;' + ff + 'font-size:15px;line-height:15px;font-weight:700;color:#10213F;text-decoration:none;">' + esc(s.cta) + '</a></td></tr></table></td></tr>\n' +
+    '   <tr><td colspan="2" height="1" bgcolor="' + line + '" style="font-size:0;line-height:0;">&nbsp;</td></tr>\n' +
+    '  </table>\n </td></tr>\n</table>';
+}
+function mailDoc(s) {
+  return '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + esc(s.subject || 'Orla') + '</title>\n</head>\n<body style="margin:0;padding:0;">\n' + mailHTML(s) + '\n</body>\n</html>\n';
+}
+var mailView = 'prev', mailW = 'desk';
+function renderMail() {
+  var s = S.mail, html = mailHTML(s);
+  $('mailhtml').innerHTML = html;
+  $('mailsubj').textContent = s.subject || '';
+  $('mailcode').value = html;
+  $('mailframe').classList.toggle('mobile', mailW === 'mob');
+  $('mailframe').hidden = mailView !== 'prev';
+  $('mailcode').hidden = mailView !== 'code';
+  var okLink = /^https:\/\//i.test(s.link || '');
+  setRules([
+    [okLink, okLink ? 'Link seguro (https).' : 'O link precisa começar com https://. O botão está apontando para #.'],
+    [true, 'Largura de 600 px, estrutura em tabelas e estilos embutidos. Funciona no Outlook, Gmail e Apple Mail.'],
+    [true, 'Logotipo e título em texto, não em imagem. Aparecem mesmo com imagens bloqueadas.'],
+    [true, 'Botão feito em HTML, com cor e contraste aprovados.'],
+    [s.title.length <= 60, 'Título dentro do limite de 60 caracteres.'],
+    [true, 'Fonte Arial no email, por ser a mais segura entre os clientes de email.']
+  ]);
+}
+
+/* ================= DECK ================= */
+var deckIdx = 0;
+var SLIDE_NAMES = ['Capa', 'Divisor', 'Texto', 'Dado', 'Fechamento'];
+function deckState() {
+  var s = S.deck, D = dparts(s.date);
+  return Object.assign({}, s, { dateLong: D ? D.long : '' });
+}
+function itemHTML(it) {
+  var st = function (o) { return Object.keys(o).map(function (k) { return k + ':' + o[k]; }).join(';'); };
+  if (it.k === 'rect') return '<div class="it" style="' + st({ left: it.x + 'px', top: it.y + 'px', width: it.w + 'px', height: it.h + 'px', background: '#' + it.fill }) + '"></div>';
+  if (it.k === 'ring') { var d = it.r * 2; return '<div class="it ring" style="' + st({ left: (it.cx - it.r) + 'px', top: (it.cy - it.r) + 'px', width: d + 'px', height: d + 'px', background: '#' + it.fill, border: it.line ? '2px solid #' + it.line : '0' }) + '"></div>'; }
+  if (it.k === 'wm') return '<div class="it" style="' + st({ left: it.x + 'px', top: it.y + 'px', height: it.size * 1.5 + 'px', display: 'flex', 'align-items': 'center', font: '700 ' + it.size + 'px/1 Arial,Helvetica,sans-serif', color: '#' + it.color, 'white-space': 'nowrap' }) + '">orla<span style="color:#' + BRAND.signal + '">.</span></div>';
+  if (!it.text) return '';
+  var va = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[it.valign || 'top'];
+  var ha = { left: 'flex-start', center: 'center', right: 'flex-end' }[it.align || 'left'];
+  return '<div class="it" style="' + st({ left: it.x + 'px', top: it.y + 'px', width: it.w + 'px', height: it.h + 'px', display: 'flex', 'align-items': va, 'justify-content': ha, 'text-align': it.align || 'left', font: (it.bold ? 700 : 400) + ' ' + it.size + 'px/1.08 Arial,Helvetica,sans-serif', color: '#' + it.color, 'letter-spacing': (it.ls || 0) + 'px' }) + '"><span style="max-width:100%;overflow-wrap:break-word">' + esc(it.text) + '</span></div>';
+}
+function slideInner(sp) { return sp.items.map(itemHTML).join(''); }
+function scaleAll() {
+  var set = function (box) { var inner = box.querySelector('.inner'); if (inner && box.clientWidth) inner.style.transform = 'scale(' + (box.clientWidth / 1280) + ')'; };
+  set($('bigslide')); Array.prototype.forEach.call(document.querySelectorAll('.thumb'), set);
+}
+function renderDeck() {
+  var specs = deckSpecs(deckState());
+  var big = $('biginner'); big.style.background = '#' + specs[deckIdx].bg; big.innerHTML = slideInner(specs[deckIdx]);
+  var strip = $('strip');
+  if (!strip.children.length) {
+    specs.forEach(function (sp, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'thumb'; b.setAttribute('aria-label', 'Slide ' + (i + 1) + ': ' + SLIDE_NAMES[i]);
+      b.innerHTML = '<div class="inner"></div>';
+      b.addEventListener('click', function () { deckIdx = i; renderDeck(); });
+      strip.appendChild(b);
+    });
+  }
+  Array.prototype.forEach.call(strip.children, function (b, i) {
+    var inn = b.querySelector('.inner'); inn.style.background = '#' + specs[i].bg; inn.innerHTML = slideInner(specs[i]);
+    b.setAttribute('aria-current', String(i === deckIdx));
+  });
+  $('deckcap').textContent = 'Slide ' + (deckIdx + 1) + ' de 5 · ' + SLIDE_NAMES[deckIdx];
+  scaleAll();
+  var s = S.deck, lines = String(s.bullets || '').split('\n').filter(function (l) { return l.trim(); });
+  var longLine = lines.some(function (l) { return l.trim().length > 70; });
+  setRules([
+    [true, 'Layouts criados como slides mestres. No PowerPoint, "Novo slide" já oferece os 5 layouts da Orla.'],
+    [true, 'Textos entram em campos fixos. O tamanho da fonte reduz sozinho para títulos longos.'],
+    [lines.length >= 1 && lines.length <= 4 && !longLine, lines.length > 4 ? 'Só os 4 primeiros tópicos aparecem no slide.' : longLine ? 'Há tópico com mais de 70 caracteres. Encurte para não passar de duas linhas.' : lines.length < 1 ? 'Inclua pelo menos um tópico.' : 'Até 4 tópicos, com no máximo 70 caracteres cada.'],
+    [String(s.big || '').length <= 9, 'Número de destaque com até 9 caracteres.'],
+    [false, 'Fonte provisória: Arial. Instale a fonte da marca (Bricolage Grotesque) nos computadores da empresa e troque no tema do arquivo mestre.']
+  ]);
+}
+
+/* ================= navegação e ações ================= */
+function render() {
+  if (cur === 'std') renderSTD();
+  else if (cur === 'mail') renderMail();
+  else renderDeck();
+}
+function setModule(m) {
+  cur = m;
+  ['std', 'mail', 'deck'].forEach(function (k) {
+    $('v-' + k).hidden = k !== m;
+    var t = $('tab-' + k); t.setAttribute('aria-selected', String(k === m));
+  });
+  $('mtitle').textContent = HEAD[m][0]; $('mlead').textContent = HEAD[m][1];
+  buildForm(m); render();
+}
+Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.addEventListener('click', function () { setModule(t.dataset.m); }); });
+
+$('mseg-w').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; mailW = b.dataset.w; Array.prototype.forEach.call($('mseg-w').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); renderMail(); });
+$('mseg-v').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; mailView = b.dataset.v; Array.prototype.forEach.call($('mseg-v').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); renderMail(); });
+
+$('dl-std').addEventListener('click', function () {
+  $('cvs').toBlob(function (blob) { if (!blob) { toast('Não foi possível gerar a imagem.'); return; } saveFile('orla-save-the-date-' + S.std.format + '.png', blob); }, 'image/png');
+});
+$('cp-mail').addEventListener('click', function () {
+  var code = mailHTML(S.mail);
+  var done = function () { toast('HTML copiado.'); };
+  var fail = function () { mailView = 'code'; Array.prototype.forEach.call($('mseg-v').children, function (x) { x.setAttribute('aria-pressed', String(x.dataset.v === 'code')); }); renderMail(); $('mailcode').focus(); $('mailcode').select(); toast('Selecione e copie o código na caixa.'); };
+  try { navigator.clipboard.writeText(code).then(done, fail); } catch (e) { fail(); }
+});
+$('dl-mail').addEventListener('click', function () { saveFile('orla-header-email.html', mailDoc(S.mail)); });
+$('dl-deck').addEventListener('click', function () {
+  if (typeof PptxGenJS === 'undefined') { toast('A biblioteca de geração não carregou. Recarregue a página.'); return; }
+  var btn = $('dl-deck'); btn.disabled = true;
+  var p;
+  try { p = buildPptx(PptxGenJS, deckState()).write({ outputType: 'blob' }); } catch (e) { btn.disabled = false; toast('Erro ao montar o arquivo.'); return; }
+  p.then(function (blob) { return saveFile('orla-apresentacao.pptx', blob); }).catch(function () { toast('Erro ao montar o arquivo.'); }).then(function () { btn.disabled = false; });
+});
+
+window.addEventListener('resize', scaleAll);
+if (window.ResizeObserver) new ResizeObserver(scaleAll).observe($('bigslide'));
+if (document.fonts && document.fonts.load) {
+  Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'), document.fonts.load('700 20px "Bricolage Grotesque"'), document.fonts.load('600 20px "Hanken Grotesk"'), document.fonts.load('700 20px "Hanken Grotesk"')])
+    .then(function () { if (cur === 'std') render(); }, function () {});
+}
+setModule('std');
+})();
+</script>
+</body>
+</html>
